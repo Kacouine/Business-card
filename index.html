@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Business card</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <nav id="tabs" hidden>
+      <button data-tab="card">Card</button>
+      <button data-tab="share">Share</button>
+      <button data-tab="edit">Edit</button>
+    </nav>
+
+    <section id="view-card">
+      <article id="card">
+        <header>
+          <img id="photo" alt="" hidden>
+          <h1 id="name"></h1>
+          <p id="title"></p>
+          <p id="company"></p>
+        </header>
+        <ul id="links"></ul>
+      </article>
+      <div class="actions">
+        <button id="save" class="primary">Save contact</button>
+        <button id="image">Download image</button>
+      </div>
+    </section>
+
+    <section id="view-share" hidden>
+      <div id="tap" hidden>
+        <h2>Tap to share</h2>
+        <p id="tap-status"></p>
+        <label class="row"><input type="radio" name="mode" value="link"> My online card (needs their internet)</label>
+        <label class="row"><input type="radio" name="mode" value="contact"> Contact only, offline (some Android phones)</label>
+      </div>
+      <h2>Online card</h2>
+      <div id="qr-link" class="qr"></div>
+      <p id="link-note" class="note"></p>
+      <button id="copy">Copy link</button>
+      <h2>Offline contact</h2>
+      <div id="qr-contact" class="qr"></div>
+      <p class="note">Scanning this saves your contact without internet.</p>
+    </section>
+
+    <section id="view-edit" hidden>
+      <label>Name <input id="f-name" autocomplete="name"></label>
+      <label>Job title <input id="f-title"></label>
+      <label>Company <input id="f-company"></label>
+      <label>Photo web address (https) <input id="f-photo" type="url" inputmode="url"></label>
+      <label>Colour <input id="f-color" type="color"></label>
+      <label>Web address where your card page is online <input id="f-base" type="url" inputmode="url" placeholder="https://..."></label>
+      <h2>Contacts and social media</h2>
+      <p class="note">Untick to hide. Use the arrows to reorder. Phone and WhatsApp need the country code (+225...).</p>
+      <ul id="f-items"></ul>
+      <div class="add">
+        <select id="f-type"></select>
+        <button id="f-add">Add</button>
+      </div>
+    </section>
+    <p id="error" class="note" hidden>This card link is incomplete or damaged.</p>
+  </main>
+  <script src="qrcode.js"></script>
+  <script src="core.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
