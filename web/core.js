@@ -16,18 +16,29 @@
     github:    social('GitHub',    'https://github.com/'),
     address:   { label: 'Address',  url: v => 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(v) },
   };
-  const DEFAULT_COLOR = '#1f4e79';
+  // Each design has a fixed dark base (see style.css) and an accent the owner can change.
+  const STYLES = {
+    industrial: { label: 'Industrial', base: '#22262b', color: '#f5a800' },
+    marketing:  { label: 'Marketing',  base: '#1d2440', color: '#f4612d' },
+    business:   { label: 'Business',   base: '#13213c', color: '#c9a45c' },
+  };
+  const DEFAULT_COLOR = STYLES.industrial.color;
 
   const text = v => typeof v === 'string' ? v.trim() : '';
 
   // Accepts anything (a link can be edited by anyone) and returns a safe card.
   function clean(raw) {
     const r = raw && typeof raw === 'object' ? raw : {};
+    const style = Object.hasOwn(STYLES, r.style) ? r.style : 'industrial';
+    // Cards saved before designs existed carry the old default blue: give them the design's own colour.
+    const oldDefault = !r.style && r.color === '#1f4e79';
     return {
+      style,
+      slogan: text(r.slogan),
       name: text(r.name),
       title: text(r.title),
       company: text(r.company),
-      color: /^#[0-9a-f]{6}$/i.test(r.color) ? r.color : DEFAULT_COLOR,
+      color: /^#[0-9a-f]{6}$/i.test(r.color) && !oldDefault ? r.color : STYLES[style].color,
       photo: /^https:\/\//i.test(text(r.photo)) ? text(r.photo) : '',
       items: (Array.isArray(r.items) ? r.items : [])
         .filter(i => i && Object.hasOwn(TYPES, i.type))
@@ -39,7 +50,7 @@
 
   function encode(card) {
     const c = clean(card);
-    const small = [c.name, c.title, c.company, c.color, c.photo, visible(c).map(i => [i.type, i.value])];
+    const small = [c.name, c.title, c.company, c.color, c.photo, visible(c).map(i => [i.type, i.value]), c.style, c.slogan];
     const bytes = new TextEncoder().encode(JSON.stringify(small));
     return btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   }
@@ -47,9 +58,9 @@
   function decode(s) {
     try {
       const bin = atob(s.replace(/-/g, '+').replace(/_/g, '/'));
-      const [name, title, company, color, photo, items] =
+      const [name, title, company, color, photo, items, style, slogan] =
         JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, ch => ch.charCodeAt(0))));
-      return clean({ name, title, company, color, photo, items: items.map(([type, value]) => ({ type, value })) });
+      return clean({ name, title, company, color, photo, style, slogan, items: items.map(([type, value]) => ({ type, value })) });
     } catch (e) {
       return null;
     }
@@ -79,7 +90,7 @@
     return /^https?:\/\/\S+$/i.test(b) ? b + '#' + encode(card) : '';
   };
 
-  const api = { TYPES, DEFAULT_COLOR, clean, visible, encode, decode, vcard, shareLink };
+  const api = { TYPES, STYLES, DEFAULT_COLOR, clean, visible, encode, decode, vcard, shareLink };
   if (typeof module !== 'undefined') module.exports = api;
   else root.Card = api;
 })(this);

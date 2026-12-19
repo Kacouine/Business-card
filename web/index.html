@@ -18,10 +18,14 @@
     <section id="view-card">
       <article id="card">
         <header>
-          <img id="photo" alt="" hidden>
-          <h1 id="name"></h1>
-          <p id="title"></p>
-          <p id="company"></p>
+          <div class="brand">
+            <span id="mark" aria-hidden="true"></span>
+            <div><p id="company"></p><p id="slogan"></p></div>
+          </div>
+          <div class="person">
+            <img id="photo" alt="" hidden>
+            <div><h1 id="name"></h1><p id="title"></p></div>
+          </div>
         </header>
         <ul id="links"></ul>
       </article>
@@ -48,11 +52,14 @@
     </section>
 
     <section id="view-edit" hidden>
+      <h2>Design</h2>
+      <div id="f-style"></div>
       <label>Name <input id="f-name" autocomplete="name"></label>
       <label>Job title <input id="f-title"></label>
       <label>Company <input id="f-company"></label>
+      <label>Slogan <input id="f-slogan"></label>
       <label>Photo web address (https) <input id="f-photo" type="url" inputmode="url"></label>
-      <label>Colour <input id="f-color" type="color"></label>
+      <label>Accent colour <input id="f-color" type="color"></label>
       <label>Web address where your card page is online <input id="f-base" type="url" inputmode="url" placeholder="https://..."></label>
       <h2>Contacts and social media</h2>
       <p class="note">Untick to hide. Use the arrows to reorder. Phone and WhatsApp need the country code (+225...).</p>
@@ -61,6 +68,7 @@
         <select id="f-type"></select>
         <button id="f-add">Add</button>
       </div>
+      <p id="update" hidden><a href="https://github.com/Kacouine/Business-card/releases/latest/download/MyCard.apk">Download the latest app</a></p>
     </section>
     <p id="error" class="note" hidden>This card link is incomplete or damaged.</p>
   </main>
