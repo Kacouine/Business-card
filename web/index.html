@@ -14,6 +14,9 @@
       <button data-tab="share">Share</button>
       <button data-tab="edit">Edit</button>
     </nav>
+    <div id="picker" hidden>
+      <div id="cards" role="group" aria-label="Your cards"></div>
+    </div>
 
     <section id="view-card">
       <div id="faces">
@@ -28,6 +31,7 @@
     </section>
 
     <section id="view-share" hidden>
+      <p id="sharing"></p>
       <div id="tap" hidden>
         <h2>Tap to share</h2>
         <p id="tap-status"></p>
@@ -45,6 +49,12 @@
     </section>
 
     <section id="view-edit" hidden>
+      <div class="manage">
+        <button id="card-new">+ New card</button>
+        <button id="card-copy">Duplicate</button>
+        <button id="card-delete" hidden>Delete card</button>
+      </div>
+      <label>Card name (only you see it) <input id="f-label" placeholder="My business, Employer..."></label>
       <h2>Design</h2>
       <div id="f-style"></div>
       <h2>Company logo</h2>
@@ -60,7 +70,7 @@
       <label>Slogan <input id="f-slogan"></label>
       <label>Photo web address (https) <input id="f-photo" type="url" inputmode="url"></label>
       <label>Accent colour <input id="f-color" type="color"></label>
-      <label>Web address where your card page is online <input id="f-base" type="url" inputmode="url" placeholder="https://..."></label>
+      <label>Web address where your card page is online (all cards) <input id="f-base" type="url" inputmode="url" placeholder="https://..."></label>
       <h2>Contacts and social media</h2>
       <p class="note">Untick to hide. Use the arrows to reorder. Phone and WhatsApp need the country code (+225...).</p>
       <ul id="f-items"></ul>
@@ -78,6 +88,7 @@
   <script src="qrcode.js"></script>
   <script src="core.js"></script>
   <script src="draw.js"></script>
+  <script src="store.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

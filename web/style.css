@@ -38,6 +38,13 @@ input[type=file] { position: absolute; width: 1px; height: 1px; opacity: 0; }
 #update { margin-top: 24px; }
 #update .button { display: block; text-align: center; background: var(--accent); border-color: var(--accent); color: var(--ink); font-weight: 700; }
 
+/* Card switcher and card management */
+#cards { display: flex; gap: 8px; overflow-x: auto; margin-bottom: 16px; }
+#cards button { flex: none; max-width: 70%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-radius: 22px; }
+#cards button[aria-pressed=true] { background: #17202a; border-color: #17202a; color: #fff; font-weight: 700; }
+.manage { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+#sharing { font-weight: 700; margin: 0; overflow-wrap: anywhere; }
+
 /* Design picker */
 #f-style { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px; }
 .choice { display: grid; gap: 6px; padding: 6px; font-size: .85rem; }

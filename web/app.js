@@ -2,8 +2,8 @@
 (function () {
   const $ = id => document.getElementById(id);
   const phone = window.AndroidApp; // present only inside the Android app
-  const KEY = 'card';
-
+  const KEY = 'cards';
+  const LEGACY_KEY = 'card'; // the single card of earlier versions, left in place as a backup
   const SAMPLE = {
     name: 'Your Name', title: 'Your Job Title', company: 'Your Company', slogan: 'Your slogan here',
     items: [
@@ -21,11 +21,10 @@
     return;
   }
 
-  let stored = {};
-  try { stored = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { /* start fresh */ }
-  let card = shared || Card.clean(stored.card || SAMPLE);
-  let base = stored.base ?? (location.protocol.startsWith('http') ? location.origin + location.pathname : '');
-  let mode = stored.mode === 'contact' ? 'contact' : 'link';
+  // Someone opening a shared link never touches the saved cards.
+  const state = shared ? null : Store.load(localStorage.getItem(KEY), localStorage.getItem(LEGACY_KEY), SAMPLE,
+    location.protocol.startsWith('http') ? location.origin + location.pathname : '');
+  let card = shared || Store.active(state).card; // the selected card
 
   function el(tag, props, ...children) {
     const node = Object.assign(document.createElement(tag), props);
@@ -87,36 +86,80 @@
   }
 
   function renderShare() {
-    const link = Card.shareLink(base, card);
+    const link = Card.shareLink(state.base, card);
     const contact = Card.vcard(card);
+    $('sharing').textContent = 'Sharing: ' + Store.title(Store.active(state), state.cards.indexOf(Store.active(state)));
+    $('copy').textContent = 'Copy link';
     const show = (id, value) => $(id).replaceChildren(qrCanvas(value) || el('p', { className: 'note' },
       value ? 'QR code not available.' : 'Add your card web address in Edit first.'));
     // A logo picked from the phone can make the link too long for a readable QR code.
     const long = link.length > 1200 && card.logo.startsWith('data:');
-    show('qr-link', long ? Card.shareLink(base, { ...card, logo: '' }) : link);
+    show('qr-link', long ? Card.shareLink(state.base, { ...card, logo: '' }) : link);
     show('qr-contact', contact);
     $('logo-note').hidden = !long;
     $('link-note').textContent = link.length > 90 ? link.slice(0, 90) + '…' : link;
     $('copy').hidden = !link;
     if (phone) {
       $('tap').hidden = false;
-      $('tap-status').textContent = mode === 'link' && !link
+      $('tap-status').textContent = state.mode === 'link' && !link
         ? 'Not ready: add your card web address in Edit, or choose the offline contact below.'
         : phone.nfcStatus();
-      document.querySelector(`[name=mode][value=${mode}]`).checked = true;
+      document.querySelector(`[name=mode][value=${state.mode}]`).checked = true;
     }
   }
 
   function persist() {
-    localStorage.setItem(KEY, JSON.stringify({ card, base, mode }));
-    if (phone) phone.setShare(mode === 'contact' ? 'contact' : 'link',
-      mode === 'contact' ? Card.vcard(card) : Card.shareLink(base, card));
+    localStorage.setItem(KEY, JSON.stringify(state));
+    // A tap always sends the selected card.
+    if (phone) phone.setShare(state.mode,
+      state.mode === 'contact' ? Card.vcard(card) : Card.shareLink(state.base, card));
+  }
+
+  function renderPicker() {
+    $('cards').replaceChildren(...state.cards.map((entry, i) => {
+      const chip = el('button', { type: 'button', textContent: Store.title(entry, i),
+        onclick: () => { state.activeId = entry.id; selected(); } });
+      chip.setAttribute('aria-pressed', String(entry.id === state.activeId));
+      return chip;
+    }));
   }
 
   function changed() {
     persist();
+    renderPicker();
     renderCard();
     renderShare();
+  }
+
+  // Another card was chosen, added or removed: refill everything.
+  function selected() {
+    card = Store.active(state).card;
+    fillForm();
+    changed();
+  }
+
+  function showLogo() {
+    $('logo-preview').hidden = $('logo-remove').hidden = !card.logo;
+    if (card.logo) $('logo-preview').src = card.logo;
+    else $('logo-preview').removeAttribute('src');
+  }
+
+  let deleteArmed;
+  function disarmDelete() {
+    clearTimeout(deleteArmed);
+    deleteArmed = 0;
+    $('card-delete').textContent = 'Delete card';
+  }
+
+  function fillForm() {
+    for (const key of ['name', 'title', 'company', 'slogan', 'photo', 'color']) $('f-' + key).value = card[key];
+    $('f-label').value = Store.active(state).label;
+    $('f-logo').value = card.logo.startsWith('data:') ? '' : card.logo;
+    showLogo();
+    for (const b of $('f-style').children) b.setAttribute('aria-pressed', String(b.dataset.pick === card.style));
+    $('card-delete').hidden = state.cards.length < 2;
+    disarmDelete();
+    renderItems();
   }
 
   function renderItems() {
@@ -173,62 +216,77 @@
     $('f-style').replaceChildren(...Object.entries(Card.STYLES).map(([key, s]) => {
       const choice = el('button', { type: 'button', className: 'choice ' + key }, el('i', {}), s.label);
       choice.dataset.pick = key;
-      choice.setAttribute('aria-pressed', String(card.style === key));
       choice.onclick = () => {
         card.style = key;
         card.color = $('f-color').value = s.color;
-        for (const b of $('f-style').children) b.setAttribute('aria-pressed', String(b.dataset.pick === key));
+        for (const b of $('f-style').children) b.setAttribute('aria-pressed', String(b === choice));
         changed();
       };
       return choice;
     }));
-    const showLogo = () => {
-      $('logo-preview').hidden = $('logo-remove').hidden = !card.logo;
-      if (card.logo) $('logo-preview').src = card.logo;
-      $('f-logo').value = card.logo.startsWith('data:') ? '' : card.logo;
-    };
-    showLogo();
     $('f-logo').oninput = e => {
       card.logo = Card.clean({ logo: e.target.value }).logo;
-      $('logo-preview').hidden = $('logo-remove').hidden = !card.logo;
-      if (card.logo) $('logo-preview').src = card.logo;
-      changed();
+      showLogo(); changed();
     };
     $('f-logo-file').onchange = async e => {
       const file = e.target.files[0];
       e.target.value = '';
       if (!file) return;
+      const target = card; // the choice of card may change while the picture loads
       const url = URL.createObjectURL(file);
       const img = await CardArt.load(url);
       URL.revokeObjectURL(url);
       const small = img && shrink(img);
       if (!small) return alert('This picture could not be used. Try a PNG or JPG file.');
-      card.logo = small;
-      showLogo(); changed();
+      target.logo = small;
+      if (target === card) { $('f-logo').value = ''; showLogo(); }
+      changed();
     };
-    $('logo-remove').onclick = () => { card.logo = ''; showLogo(); changed(); };
+    $('logo-remove').onclick = () => { card.logo = $('f-logo').value = ''; showLogo(); changed(); };
 
-    for (const key of ['name', 'title', 'company', 'slogan', 'photo', 'color']) {
-      $('f-' + key).value = card[key];
+    for (const key of ['name', 'title', 'company', 'slogan', 'photo', 'color'])
       $('f-' + key).oninput = e => { card[key] = e.target.value; changed(); };
-    }
-    $('f-base').value = base;
-    $('f-base').oninput = e => { base = e.target.value; changed(); };
+    $('f-label').oninput = e => { Store.active(state).label = e.target.value; changed(); };
+    $('f-base').value = state.base;
+    $('f-base').oninput = e => { state.base = e.target.value; changed(); };
+
+    // A new card starts with your name and empty contacts; a copy starts with everything.
+    $('card-new').onclick = () => {
+      Store.add(state, { name: card.name, style: card.style, color: card.color,
+        items: ['phone', 'whatsapp', 'email'].map(type => ({ type, value: '' })) }, 'New card');
+      selected();
+    };
+    $('card-copy').onclick = () => {
+      const source = Store.active(state);
+      Store.add(state, source.card, Store.title(source, state.cards.indexOf(source)) + ' (copy)');
+      selected();
+    };
+    // Two taps, so that a card is not lost by accident.
+    $('card-delete').onclick = () => {
+      if (!deleteArmed) {
+        $('card-delete').textContent = 'Tap again to delete';
+        deleteArmed = setTimeout(disarmDelete, 4000);
+        return;
+      }
+      if (Store.remove(state)) selected();
+    };
     $('f-type').replaceChildren(...Object.entries(Card.TYPES).map(([k, t]) => el('option', { value: k }, t.label)));
     $('f-add').onclick = () => {
       card.items.push({ type: $('f-type').value, value: '', on: true });
       renderItems(); changed();
     };
-    document.querySelectorAll('[name=mode]').forEach(r => r.onchange = () => { mode = r.value; changed(); });
+    document.querySelectorAll('[name=mode]').forEach(r => r.onchange = () => { state.mode = r.value; changed(); });
     $('copy').onclick = async () => {
-      const link = Card.shareLink(base, card);
+      const link = Card.shareLink(state.base, card);
       if (phone) phone.copy(link);
       else await navigator.clipboard.writeText(link);
       $('copy').textContent = 'Copied';
     };
     // Inside the app these two are for the receiver's browser, not for the owner.
     if (phone) document.querySelector('.actions').hidden = true;
-    renderItems();
+    $('picker').hidden = false;
+    fillForm();
+    renderPicker();
     renderShare();
     persist();
   }

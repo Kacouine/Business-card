@@ -33,7 +33,8 @@ jobs:
       - name: Test
         run: |
           node --check web/draw.js
-          node --test tests/core.test.js
+          node --check web/app.js
+          node --test tests/*.test.js
           mkdir -p "$RUNNER_TEMP/test"
           javac -encoding utf8 -d "$RUNNER_TEMP/test" android/app/src/main/java/com/mycard/app/Type4Tag.java tests/Type4TagTest.java
           java -ea -cp "$RUNNER_TEMP/test" com.mycard.app.Type4TagTest
