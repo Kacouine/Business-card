@@ -16,19 +16,11 @@
     </nav>
 
     <section id="view-card">
-      <article id="card">
-        <header>
-          <div class="brand">
-            <span id="mark" aria-hidden="true"></span>
-            <div><p id="company"></p><p id="slogan"></p></div>
-          </div>
-          <div class="person">
-            <img id="photo" alt="" hidden>
-            <div><h1 id="name"></h1><p id="title"></p></div>
-          </div>
-        </header>
-        <ul id="links"></ul>
-      </article>
+      <div id="faces">
+        <canvas id="front" role="img" aria-label="Front of the business card"></canvas>
+        <canvas id="back" role="img" aria-label="Back of the business card"></canvas>
+      </div>
+      <ul id="links"></ul>
       <div class="actions">
         <button id="save" class="primary">Save contact</button>
         <button id="image">Download image</button>
@@ -44,6 +36,7 @@
       </div>
       <h2>Online card</h2>
       <div id="qr-link" class="qr"></div>
+      <p id="logo-note" class="note" hidden>The QR code leaves out your logo to stay easy to scan. Tap sharing and Copy link include it. A logo web address works with all three.</p>
       <p id="link-note" class="note"></p>
       <button id="copy">Copy link</button>
       <h2>Offline contact</h2>
@@ -54,6 +47,13 @@
     <section id="view-edit" hidden>
       <h2>Design</h2>
       <div id="f-style"></div>
+      <h2>Company logo</h2>
+      <div class="logo">
+        <img id="logo-preview" alt="Your logo" hidden>
+        <label class="button">Choose picture<input id="f-logo-file" type="file" accept="image/*"></label>
+        <button id="logo-remove" hidden>Remove</button>
+      </div>
+      <label>Or logo web address (https) <input id="f-logo" type="url" inputmode="url"></label>
       <label>Name <input id="f-name" autocomplete="name"></label>
       <label>Job title <input id="f-title"></label>
       <label>Company <input id="f-company"></label>
@@ -68,12 +68,16 @@
         <select id="f-type"></select>
         <button id="f-add">Add</button>
       </div>
-      <p id="update" hidden><a href="https://github.com/Kacouine/Business-card/releases/latest/download/MyCard.apk">Download the latest app</a></p>
+      <div id="update" hidden>
+        <a class="button" href="https://github.com/Kacouine/Business-card/releases/latest/download/MyCard.apk">Update the app</a>
+        <p class="note">Downloads the newest version. Open the file to install it.</p>
+      </div>
     </section>
     <p id="error" class="note" hidden>This card link is incomplete or damaged.</p>
   </main>
   <script src="qrcode.js"></script>
   <script src="core.js"></script>
+  <script src="draw.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

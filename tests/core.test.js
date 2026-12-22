@@ -50,3 +50,11 @@ test('design and slogan travel in the link; old cards still open', () => {
   const old = btoa(JSON.stringify(['A', '', '', '#112233', '', []]));
   assert.strictEqual(Card.decode(old).style, 'industrial');
 });
+
+test('logo travels in the link; anything else is refused', () => {
+  const logo = 'data:image/webp;base64,UklGRg==';
+  assert.strictEqual(Card.decode(Card.encode({ ...card, logo })).logo, logo);
+  assert.strictEqual(Card.clean({ logo: 'https://example.com/l.png' }).logo, 'https://example.com/l.png');
+  for (const bad of ['javascript:alert(1)', 'data:text/html;base64,AAAA', 'data:image/png;base64,' + 'A'.repeat(7000)])
+    assert.strictEqual(Card.clean({ logo: bad }).logo, '');
+});

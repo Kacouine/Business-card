@@ -9,60 +9,34 @@ nav button[aria-current] { background: var(--accent); border-color: var(--accent
 button, select, input { font: inherit; min-height: 44px; border: 1px solid #c5ced8; border-radius: 10px; background: #fff; color: inherit; padding: 8px 12px; }
 button { cursor: pointer; }
 .primary { background: var(--accent); border-color: var(--accent); color: var(--ink); font-weight: 700; }
-#card { background: #fff; border-radius: 18px; overflow: hidden; box-shadow: 0 10px 30px rgb(0 0 0 / .18); }
-#card header { position: relative; isolation: isolate; overflow: hidden; padding: 22px 20px 26px; }
-#card header::before, #card header::after { content: ""; position: absolute; z-index: -1; }
-#card header p, h1 { margin: 0; overflow-wrap: anywhere; }
-h1 { font-size: 1.7rem; line-height: 1.15; }
 h2 { font-size: 1.05rem; margin: 24px 0 8px; }
-.brand, .person { display: flex; align-items: center; gap: 14px; }
-.brand > div, .person > div { min-width: 0; }
-.person { margin-top: 34px; }
-#mark { display: grid; place-items: center; flex: none; width: 52px; height: 52px; font-weight: 800; font-size: 1.15rem; background: var(--accent); color: var(--ink); }
-#mark:empty { display: none; }
-#company { font-weight: 700; text-transform: uppercase; letter-spacing: .08em; }
-#slogan { font-size: .85rem; }
-#photo { flex: none; width: 86px; height: 86px; object-fit: cover; border: 3px solid var(--accent); }
 ul { list-style: none; margin: 0; padding: 0; }
-#links a { display: flex; align-items: center; gap: 14px; padding: 12px 20px; border-top: 1px solid #e6e9ed; color: inherit; text-decoration: none; overflow-wrap: anywhere; }
+#faces { display: grid; gap: 14px; }
+#faces canvas { width: 100%; aspect-ratio: 7 / 4; border-radius: 10px; background: #fff; box-shadow: 0 8px 22px rgb(0 0 0 / .25); }
+#links { margin-top: 16px; background: #fff; border-radius: 12px; overflow: hidden; }
+#links:empty { display: none; }
+#links a { display: flex; align-items: center; gap: 14px; padding: 12px 16px; border-top: 1px solid #e6e9ed; color: inherit; text-decoration: none; overflow-wrap: anywhere; }
+#links li:first-child a { border-top: 0; }
 #links a > span:last-child { min-width: 0; }
 #links small { display: block; color: #56636f; font-size: .72rem; text-transform: uppercase; letter-spacing: .08em; }
 .icon { display: grid; place-items: center; flex: none; width: 38px; height: 38px; border-radius: 50%; background: var(--accent); color: var(--ink); font-weight: 700; font-size: .9rem; }
 .icon svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
-/* Industrial: charcoal steel, dial rings, hazard stripes */
+/* Page colours for each design; the card itself is drawn in draw.js. */
 [data-style=industrial] { background: #d9dcdf; }
-[data-style=industrial] #card { border-radius: 6px; font-family: "Roboto Condensed", sans-serif-condensed, "Arial Narrow", sans-serif; }
-[data-style=industrial] #card header { background: #22262b; color: #fff; padding-bottom: 38px; }
-[data-style=industrial] #card header::before { width: 190px; height: 190px; right: -82px; top: -82px; border-radius: 50%;
-  border: 3px solid var(--accent); outline: 10px dashed rgb(255 255 255 / .14); outline-offset: 12px; box-shadow: inset 0 0 0 16px #22262b, inset 0 0 0 19px var(--accent); }
-[data-style=industrial] #card header::after { left: 0; right: 0; bottom: 0; height: 12px; background: repeating-linear-gradient(-45deg, var(--accent) 0 14px, #111 14px 28px); }
-[data-style=industrial] h1 { text-transform: uppercase; letter-spacing: .02em; }
-[data-style=industrial] :is(#slogan, #title) { color: var(--accent); }
 [data-style=industrial] .icon { border-radius: 4px; background: #22262b; color: #fff; box-shadow: inset 0 -4px 0 var(--accent); }
-
-/* Marketing: bright, angled shapes */
 [data-style=marketing] { background: #fdf1ec; }
-[data-style=marketing] #card header { background: #fff; color: #1d2440; }
-[data-style=marketing] #card header::before { inset: 0; background: var(--accent); clip-path: polygon(62% 0, 100% 0, 100% 100%, 88% 100%); }
-[data-style=marketing] #card header::after { inset: 0; background: #1d2440; clip-path: polygon(82% 0, 100% 0, 100% 68%); }
-[data-style=marketing] #card header > div { max-width: 78%; }
-[data-style=marketing] #mark { border-radius: 16px 16px 16px 2px; }
-[data-style=marketing] :is(#slogan, #title) { color: #56636f; }
-[data-style=marketing] #card { border-bottom: 8px solid var(--accent); }
-
-/* Business: navy, fine lattice, serif */
 [data-style=business] { background: #e8e6e1; }
-[data-style=business] #card { border-radius: 10px; }
-[data-style=business] #card header { background: #13213c; color: #fff; text-align: center; border-bottom: 5px solid var(--accent); }
-[data-style=business] #card header::before { inset: 0; opacity: .16;
-  background: repeating-linear-gradient(45deg, transparent 0 17px, var(--accent) 17px 18px), repeating-linear-gradient(-45deg, transparent 0 17px, var(--accent) 17px 18px); }
-[data-style=business] :is(.brand, .person) { flex-direction: column; gap: 8px; }
-[data-style=business] #mark { border-radius: 50%; background: #13213c; color: var(--accent); border: 2px solid var(--accent); }
-[data-style=business] :is(h1, #title) { font-family: Georgia, "Noto Serif", serif; }
-[data-style=business] :is(#slogan, #title) { color: var(--accent); }
-[data-style=business] #photo { border-radius: 50%; }
 [data-style=business] .icon { background: #13213c; color: #fff; }
+
+/* Logo and update */
+.logo { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.logo label { margin: 0; }
+#logo-preview { width: 64px; height: 64px; object-fit: contain; background: #fff; border-radius: 8px; }
+.button { display: inline-block; min-height: 44px; padding: 9px 14px; border: 1px solid #c5ced8; border-radius: 10px; background: #fff; color: inherit; text-decoration: none; cursor: pointer; }
+input[type=file] { position: absolute; width: 1px; height: 1px; opacity: 0; }
+#update { margin-top: 24px; }
+#update .button { display: block; text-align: center; background: var(--accent); border-color: var(--accent); color: var(--ink); font-weight: 700; }
 
 /* Design picker */
 #f-style { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px; }
@@ -78,7 +52,7 @@ ul { list-style: none; margin: 0; padding: 0; }
 .qr canvas { width: 100%; max-width: 320px; image-rendering: pixelated; }
 .note { color: #56636f; font-size: .9rem; overflow-wrap: anywhere; }
 label { display: block; margin-bottom: 12px; }
-label input:not([type=radio], [type=checkbox]) { display: block; width: 100%; }
+label input:not([type=radio], [type=checkbox], [type=file]) { display: block; width: 100%; }
 .row { display: flex; align-items: center; gap: 8px; }
 #f-items li { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
 #f-items label { flex: 1; min-width: 0; margin: 0; font-size: .85rem; }

@@ -25,6 +25,9 @@
   const DEFAULT_COLOR = STYLES.industrial.color;
 
   const text = v => typeof v === 'string' ? v.trim() : '';
+  // A logo is a web picture, or a small picture carried inside the link itself.
+  const LOGO = /^(https:\/\/\S+|data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+\/=]+)$/i;
+  const MAX_LOGO = 6000;
 
   // Accepts anything (a link can be edited by anyone) and returns a safe card.
   function clean(raw) {
@@ -40,6 +43,7 @@
       company: text(r.company),
       color: /^#[0-9a-f]{6}$/i.test(r.color) && !oldDefault ? r.color : STYLES[style].color,
       photo: /^https:\/\//i.test(text(r.photo)) ? text(r.photo) : '',
+      logo: LOGO.test(text(r.logo)) && text(r.logo).length <= MAX_LOGO ? text(r.logo) : '',
       items: (Array.isArray(r.items) ? r.items : [])
         .filter(i => i && Object.hasOwn(TYPES, i.type))
         .map(i => ({ type: i.type, value: text(i.value), on: i.on !== false })),
@@ -50,7 +54,7 @@
 
   function encode(card) {
     const c = clean(card);
-    const small = [c.name, c.title, c.company, c.color, c.photo, visible(c).map(i => [i.type, i.value]), c.style, c.slogan];
+    const small = [c.name, c.title, c.company, c.color, c.photo, visible(c).map(i => [i.type, i.value]), c.style, c.slogan, c.logo];
     const bytes = new TextEncoder().encode(JSON.stringify(small));
     return btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   }
@@ -58,9 +62,9 @@
   function decode(s) {
     try {
       const bin = atob(s.replace(/-/g, '+').replace(/_/g, '/'));
-      const [name, title, company, color, photo, items, style, slogan] =
+      const [name, title, company, color, photo, items, style, slogan, logo] =
         JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, ch => ch.charCodeAt(0))));
-      return clean({ name, title, company, color, photo, style, slogan, items: items.map(([type, value]) => ({ type, value })) });
+      return clean({ name, title, company, color, photo, style, slogan, logo, items: items.map(([type, value]) => ({ type, value })) });
     } catch (e) {
       return null;
     }

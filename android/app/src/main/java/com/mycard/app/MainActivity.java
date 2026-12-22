@@ -10,6 +10,8 @@ import android.net.Uri;
 import android.nfc.NfcAdapter;
 import android.os.Bundle;
 import android.webkit.JavascriptInterface;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
@@ -17,7 +19,10 @@ import android.webkit.WebViewClient;
 
 /** Shows the bundled card pages. Works without internet. */
 public class MainActivity extends Activity {
+    private static final int PICK_PICTURE = 1;
+
     private WebView web;
+    private ValueCallback<Uri[]> picking;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -39,8 +44,31 @@ public class MainActivity extends Activity {
                 return true;
             }
         });
+        // Lets the page open the phone's picture picker (for the logo).
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
+                if (picking != null) picking.onReceiveValue(null);
+                picking = callback;
+                try {
+                    startActivityForResult(params.createIntent(), PICK_PICTURE);
+                } catch (ActivityNotFoundException e) {
+                    picking = null;
+                    return false;
+                }
+                return true;
+            }
+        });
         web.loadUrl("file:///android_asset/index.html");
         setContentView(web);
+    }
+
+    @Override
+    protected void onActivityResult(int request, int result, Intent data) {
+        super.onActivityResult(request, result, data);
+        if (request != PICK_PICTURE || picking == null) return;
+        picking.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result, data));
+        picking = null;
     }
 
     private class Bridge {

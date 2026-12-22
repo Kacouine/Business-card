@@ -33,15 +33,7 @@
     return node;
   }
 
-  // Line icons on a 24x24 grid. Social networks use their initials.
-  const ICONS = {
-    phone: 'M6 3h4l2 5-3 2a12 12 0 0 0 5 5l2-3 5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 4 5a2 2 0 0 1 2-2z',
-    whatsapp: 'M4 20l1.3-4A8.5 8.5 0 1 1 8 18.700z M9 9c0 3 3 6 6 6',
-    email: 'M3 6h18v12H3z M3 7l9 7 9-7',
-    website: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z M3 12h18 M12 3c-6 5-6 13 0 18 M12 3c6 5 6 13 0 18',
-    address: 'M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11z M12 8a2 2 0 1 0 0 4a2 2 0 1 0 0-4z',
-  };
-  const INITIALS = { linkedin: 'in', facebook: 'f', instagram: 'ig', x: 'X', tiktok: 'tt', youtube: 'yt', github: 'gh' };
+  const { ICONS, INITIALS, inkOn } = CardArt;
 
   function icon(type) {
     const badge = el('span', { className: 'icon' });
@@ -51,31 +43,24 @@
     return badge;
   }
 
-  // Black or white, whichever reads better on the accent colour.
-  function inkOn(hex) {
-    const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255)
-      .map(v => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
-    return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.179 ? '#111111' : '#ffffff';
-  }
+  let drawing = Promise.resolve();
 
-  const initials = () => (card.company || card.name).split(/\s+/).filter(Boolean).slice(0, 2)
-    .map(w => [...w][0]).join('').toUpperCase();
+  // Queued, so that fast typing never leaves an older card on screen.
+  function drawFaces() {
+    drawing = drawing.then(() => CardArt.draw(card, qrCanvas(Card.vcard(card)), $('front'), $('back')))
+      .catch(e => console.error(e));
+    return drawing;
+  }
 
   function renderCard() {
     document.documentElement.style.setProperty('--accent', card.color);
     document.documentElement.style.setProperty('--ink', inkOn(card.color));
     document.body.dataset.style = card.style;
-    $('mark').textContent = initials();
-    $('slogan').textContent = card.slogan;
-    $('name').textContent = card.name;
-    $('title').textContent = card.title;
-    $('company').textContent = card.company;
-    $('photo').hidden = !card.photo;
-    if (card.photo) $('photo').src = card.photo;
     $('links').replaceChildren(...Card.visible(card).map(({ type, value }) =>
       el('li', {}, el('a', { href: Card.TYPES[type].url(value), target: '_blank', rel: 'noopener' },
         icon(type), el('span', {}, el('small', {}, Card.TYPES[type].label), value)))));
     document.title = card.name || 'Business card';
+    drawFaces();
   }
 
   // Returns a canvas with the QR code, or null if the text does not fit.
@@ -106,9 +91,12 @@
     const contact = Card.vcard(card);
     const show = (id, value) => $(id).replaceChildren(qrCanvas(value) || el('p', { className: 'note' },
       value ? 'QR code not available.' : 'Add your card web address in Edit first.'));
-    show('qr-link', link);
+    // A logo picked from the phone can make the link too long for a readable QR code.
+    const long = link.length > 1200 && card.logo.startsWith('data:');
+    show('qr-link', long ? Card.shareLink(base, { ...card, logo: '' }) : link);
     show('qr-contact', contact);
-    $('link-note').textContent = link;
+    $('logo-note').hidden = !long;
+    $('link-note').textContent = link.length > 90 ? link.slice(0, 90) + '…' : link;
     $('copy').hidden = !link;
     if (phone) {
       $('tap').hidden = false;
@@ -152,6 +140,25 @@
     }));
   }
 
+  // Makes a picked picture small enough to travel inside the link.
+  function shrink(img) {
+    for (let side = 200; side >= 64; side -= 24) {
+      const scale = Math.min(1, side / Math.max(img.width, img.height));
+      const canvas = el('canvas', {
+        width: Math.max(1, Math.round(img.width * scale)), height: Math.max(1, Math.round(img.height * scale)) });
+      const g = canvas.getContext('2d');
+      g.fillStyle = '#fff'; // transparent parts turn white, like the plate the logo sits on
+      g.fillRect(0, 0, canvas.width, canvas.height);
+      g.drawImage(img, 0, 0, canvas.width, canvas.height);
+      for (const quality of [0.85, 0.65]) {
+        let data = canvas.toDataURL('image/webp', quality);
+        if (!data.startsWith('data:image/webp')) data = canvas.toDataURL('image/jpeg', quality);
+        if (data.length <= 4000) return data;
+      }
+    }
+    return '';
+  }
+
   function setupOwner() {
     $('tabs').hidden = false;
     $('update').hidden = !phone;
@@ -175,6 +182,32 @@
       };
       return choice;
     }));
+    const showLogo = () => {
+      $('logo-preview').hidden = $('logo-remove').hidden = !card.logo;
+      if (card.logo) $('logo-preview').src = card.logo;
+      $('f-logo').value = card.logo.startsWith('data:') ? '' : card.logo;
+    };
+    showLogo();
+    $('f-logo').oninput = e => {
+      card.logo = Card.clean({ logo: e.target.value }).logo;
+      $('logo-preview').hidden = $('logo-remove').hidden = !card.logo;
+      if (card.logo) $('logo-preview').src = card.logo;
+      changed();
+    };
+    $('f-logo-file').onchange = async e => {
+      const file = e.target.files[0];
+      e.target.value = '';
+      if (!file) return;
+      const url = URL.createObjectURL(file);
+      const img = await CardArt.load(url);
+      URL.revokeObjectURL(url);
+      const small = img && shrink(img);
+      if (!small) return alert('This picture could not be used. Try a PNG or JPG file.');
+      card.logo = small;
+      showLogo(); changed();
+    };
+    $('logo-remove').onclick = () => { card.logo = ''; showLogo(); changed(); };
+
     for (const key of ['name', 'title', 'company', 'slogan', 'photo', 'color']) {
       $('f-' + key).value = card[key];
       $('f-' + key).oninput = e => { card[key] = e.target.value; changed(); };
@@ -215,88 +248,16 @@
     setTimeout(() => URL.revokeObjectURL(url), 10000);
   };
 
-  // The top of the PNG, drawn to match the chosen design.
-  function drawHeader(g, W, H) {
-    const base = Card.STYLES[card.style].base;
-    const shape = (color, ...points) => {
-      g.fillStyle = color;
-      g.beginPath();
-      points.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y));
-      g.fill();
-    };
-    g.save();
-    g.beginPath();
-    g.rect(0, 0, W, H);
-    g.clip();
-    g.fillStyle = card.style === 'marketing' ? '#ffffff' : base;
-    g.fillRect(0, 0, W, H);
-    g.strokeStyle = card.color;
-    if (card.style === 'industrial') {
-      for (const [radius, width, from, to] of [[130, 14, 0.2, 1.5], [175, 5, 0.9, 2.2], [215, 22, 1.6, 2.4]]) {
-        g.lineWidth = width;
-        g.beginPath();
-        g.arc(W - 90, 90, radius, from * Math.PI, to * Math.PI);
-        g.stroke();
-      }
-      for (let x = -40; x < W; x += 60) shape(card.color, [x, H], [x + 30, H], [x + 60, H - 30], [x + 30, H - 30]);
-    } else if (card.style === 'marketing') {
-      shape(card.color, [W - 330, 0], [W, 0], [W, H], [W - 130, H]);
-      shape(base, [W - 150, 0], [W, 0], [W, H - 90]);
-      shape(card.color, [0, H - 18], [W, H - 18], [W, H], [0, H]);
-    } else {
-      g.lineWidth = 1.5;
-      g.globalAlpha = 0.25;
-      for (let x = -H; x < W; x += 48) {
-        g.beginPath();
-        g.moveTo(x, 0);
-        g.lineTo(x + H, H);
-        g.moveTo(x + H, 0);
-        g.lineTo(x, H);
-        g.stroke();
-      }
-      g.globalAlpha = 1;
-      shape(card.color, [0, H - 8], [W, H - 8], [W, H], [0, H]);
-    }
-    g.restore();
-  }
-
-  // Draws the card as a PNG. The QR code on it saves the contact when scanned.
-  $('image').onclick = () => {
-    const rows = Card.visible(card);
-    const qr = qrCanvas(Card.vcard(card));
-    const W = 1000, head = 440, rowH = 100;
-    const canvas = el('canvas', { width: W, height: head + 20 + rows.length * rowH + (qr ? 460 : 40) });
+  // Saves both sides of the card as one picture, front above back.
+  $('image').onclick = async () => {
+    await drawFaces();
+    const { W, H } = CardArt;
+    const canvas = el('canvas', { width: W, height: H * 2 + 30 });
     const g = canvas.getContext('2d');
-    g.fillStyle = '#fff';
+    g.fillStyle = '#d5d8dc';
     g.fillRect(0, 0, W, canvas.height);
-    drawHeader(g, W, head);
-    const onWhite = card.style === 'marketing';
-    const strong = onWhite ? '#17202a' : '#ffffff';
-    const family = card.style === 'business' ? 'Georgia, serif'
-      : card.style === 'industrial' ? 'sans-serif-condensed, "Arial Narrow", sans-serif' : 'system-ui, sans-serif';
-    const line = (value, y, size, color, weight = '') => {
-      g.fillStyle = color;
-      g.font = `${weight} ${size}px ${family}`;
-      g.fillText(value, 60, y, W - 340);
-    };
-    line(card.company.toUpperCase(), 95, 40, strong, 'bold');
-    line(card.slogan, 140, 28, onWhite ? '#56636f' : card.color);
-    line(card.name, 310, 68, strong, 'bold');
-    line(card.title, 368, 36, onWhite ? '#56636f' : card.color);
-    g.textAlign = 'center';
-    rows.forEach(({ type, value }, i) => {
-      const y = head + 20 + i * rowH;
-      g.fillStyle = '#56636f';
-      g.font = `bold 26px ${family}`;
-      g.fillText(Card.TYPES[type].label.toUpperCase(), W / 2, y + 36);
-      g.fillStyle = '#17202a';
-      g.font = `34px ${family}`;
-      g.fillText(value, W / 2, y + 78, W - 80);
-    });
-    if (qr) {
-      g.imageSmoothingEnabled = false;
-      g.drawImage(qr, W / 2 - 200, head + 50 + rows.length * rowH, 400, 400);
-    }
+    g.drawImage($('front'), 0, 0);
+    g.drawImage($('back'), 0, H + 30);
     download(canvas.toDataURL('image/png'), fileName() + '.png');
   };
 
