@@ -3,6 +3,13 @@
 The newest version is at the top. Its section becomes the release notes on GitHub.
 The last part of a version number (1.2.**5**) counts the builds and is added automatically.
 
+## Version 1.3
+
+- The Card, Share and Edit menu is at the bottom of the screen.
+- Swipe left or right to move between your cards.
+- Ten designs in a drop-down list, with a preview.
+- Your own photo from your phone, which you can show or hide on each card.
+
 ## Version 1.2
 
 - The card page address is built in, so there is nothing to type after installing.

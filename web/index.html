@@ -9,11 +9,6 @@
 </head>
 <body>
   <main>
-    <nav id="tabs" hidden>
-      <button data-tab="card">Card</button>
-      <button data-tab="share">Share</button>
-      <button data-tab="edit">Edit</button>
-    </nav>
     <div id="picker" hidden>
       <div id="cards" role="group" aria-label="Your cards"></div>
     </div>
@@ -40,7 +35,7 @@
       </div>
       <h2>Online card</h2>
       <div id="qr-link" class="qr"></div>
-      <p id="logo-note" class="note" hidden>The QR code leaves out your logo to stay easy to scan. Tap sharing and Copy link include it. A logo web address works with all three.</p>
+      <p id="logo-note" class="note" hidden>The QR code leaves out pictures chosen from your phone, to stay easy to scan. Tap sharing and Copy link include them. A picture web address works with all three.</p>
       <p id="link-note" class="note"></p>
       <button id="copy">Copy link</button>
       <h2>Offline contact</h2>
@@ -55,8 +50,8 @@
         <button id="card-delete" hidden>Delete card</button>
       </div>
       <label>Card name (only you see it) <input id="f-label" placeholder="My business, Employer..."></label>
-      <h2>Design</h2>
-      <div id="f-style"></div>
+      <label>Design <select id="f-style"></select></label>
+      <canvas id="style-preview" role="img" aria-label="Preview of the chosen design"></canvas>
       <h2>Company logo</h2>
       <div class="logo">
         <img id="logo-preview" alt="Your logo" hidden>
@@ -64,11 +59,18 @@
         <button id="logo-remove" hidden>Remove</button>
       </div>
       <label>Or logo web address (https) <input id="f-logo" type="url" inputmode="url"></label>
+      <h2>Your photo</h2>
+      <label class="row"><input id="f-photo-on" type="checkbox"> Show my photo on this card</label>
+      <div class="logo">
+        <img id="photo-preview" alt="Your photo" hidden>
+        <label class="button">Choose photo<input id="f-photo-file" type="file" accept="image/*"></label>
+        <button id="photo-remove" hidden>Remove</button>
+      </div>
+      <label>Or photo web address (https) <input id="f-photo" type="url" inputmode="url"></label>
       <label>Name <input id="f-name" autocomplete="name"></label>
       <label>Job title <input id="f-title"></label>
       <label>Company <input id="f-company"></label>
       <label>Slogan <input id="f-slogan"></label>
-      <label>Photo web address (https) <input id="f-photo" type="url" inputmode="url"></label>
       <label>Accent colour <input id="f-color" type="color"></label>
       <h2>Contacts and social media</h2>
       <p class="note">Untick to hide. Use the arrows to reorder. Phone and WhatsApp need the country code (+225...).</p>
@@ -84,6 +86,11 @@
     </section>
     <p id="error" class="note" hidden>This card link is incomplete or damaged.</p>
   </main>
+  <nav id="tabs" hidden>
+    <button data-tab="card">Card</button>
+    <button data-tab="share">Share</button>
+    <button data-tab="edit">Edit</button>
+  </nav>
   <script src="qrcode.js"></script>
   <script src="core.js"></script>
   <script src="draw.js"></script>

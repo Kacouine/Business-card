@@ -55,6 +55,15 @@ test('logo travels in the link; anything else is refused', () => {
   const logo = 'data:image/webp;base64,UklGRg==';
   assert.strictEqual(Card.decode(Card.encode({ ...card, logo })).logo, logo);
   assert.strictEqual(Card.clean({ logo: 'https://example.com/l.png' }).logo, 'https://example.com/l.png');
-  for (const bad of ['javascript:alert(1)', 'data:text/html;base64,AAAA', 'data:image/png;base64,' + 'A'.repeat(7000)])
+  for (const bad of ['javascript:alert(1)', 'data:text/html;base64,AAAA', 'data:image/png;base64,' + 'A'.repeat(9000)])
     assert.strictEqual(Card.clean({ logo: bad }).logo, '');
+});
+
+test('photo can be hidden; every design keeps its own colour', () => {
+  const photo = 'data:image/jpeg;base64,AAAA';
+  assert.strictEqual(Card.decode(Card.encode({ ...card, photo })).photo, photo);
+  assert.strictEqual(Card.decode(Card.encode({ ...card, photo, photoOn: false })).photo, '');
+  assert.strictEqual(Card.clean({ photo, photoOn: false }).photo, photo); // kept for later
+  for (const [style, s] of Object.entries(Card.STYLES))
+    assert.strictEqual(Card.decode(Card.encode({ name: 'A', style, color: s.color })).style, style);
 });

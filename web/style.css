@@ -1,10 +1,14 @@
 :root { --accent: #f5a800; --ink: #111; }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-body { margin: 0; font-family: system-ui, sans-serif; background: #eef1f4; color: #17202a; line-height: 1.4; }
-main { max-width: 420px; margin: 0 auto; padding: 16px; }
-nav { display: flex; gap: 8px; margin-bottom: 16px; }
-nav button { flex: 1; }
+body { margin: 0; min-height: 100vh; font-family: system-ui, sans-serif; background: var(--page, #eef1f4); color: #17202a; line-height: 1.4; }
+main { max-width: 420px; margin: 0 auto; padding: 16px; touch-action: pan-y pinch-zoom; }
+body.owner main { padding-bottom: 96px; min-height: 100vh; }
+nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; display: flex; justify-content: center; gap: 8px;
+  padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: #fff; box-shadow: 0 -2px 12px rgb(0 0 0 / .15); }
+nav button { flex: 1; max-width: 130px; }
+/* Out of the way while the keyboard is open. */
+body:has(input:not([type=checkbox], [type=radio], [type=file], [type=color]):focus) nav { display: none; }
 nav button[aria-current] { background: var(--accent); border-color: var(--accent); color: var(--ink); font-weight: 700; }
 button, select, input { font: inherit; min-height: 44px; border: 1px solid #c5ced8; border-radius: 10px; background: #fff; color: inherit; padding: 8px 12px; }
 button { cursor: pointer; }
@@ -22,17 +26,11 @@ ul { list-style: none; margin: 0; padding: 0; }
 .icon { display: grid; place-items: center; flex: none; width: 38px; height: 38px; border-radius: 50%; background: var(--accent); color: var(--ink); font-weight: 700; font-size: .9rem; }
 .icon svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
-/* Page colours for each design; the card itself is drawn in draw.js. */
-[data-style=industrial] { background: #d9dcdf; }
-[data-style=industrial] .icon { border-radius: 4px; background: #22262b; color: #fff; box-shadow: inset 0 -4px 0 var(--accent); }
-[data-style=marketing] { background: #fdf1ec; }
-[data-style=business] { background: #e8e6e1; }
-[data-style=business] .icon { background: #13213c; color: #fff; }
-
 /* Logo and update */
 .logo { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
 .logo label { margin: 0; }
-#logo-preview { width: 64px; height: 64px; object-fit: contain; background: #fff; border-radius: 8px; }
+#logo-preview, #photo-preview { width: 64px; height: 64px; object-fit: contain; background: #fff; border-radius: 8px; }
+#photo-preview { border-radius: 50%; }
 .button { display: inline-block; min-height: 44px; padding: 9px 14px; border: 1px solid #c5ced8; border-radius: 10px; background: #fff; color: inherit; text-decoration: none; cursor: pointer; }
 input[type=file] { position: absolute; width: 1px; height: 1px; opacity: 0; }
 #update { margin-top: 24px; }
@@ -45,14 +43,9 @@ input[type=file] { position: absolute; width: 1px; height: 1px; opacity: 0; }
 .manage { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
 #sharing { font-weight: 700; margin: 0; overflow-wrap: anywhere; }
 
-/* Design picker */
-#f-style { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px; }
-.choice { display: grid; gap: 6px; padding: 6px; font-size: .85rem; }
-.choice i { display: block; height: 46px; border-radius: 6px; }
-.choice.industrial i { background: repeating-linear-gradient(-45deg, #f5a800 0 8px, #111 8px 16px) bottom / 100% 10px no-repeat, #22262b; }
-.choice.marketing i { background: linear-gradient(120deg, #fff 55%, #f4612d 55% 80%, #1d2440 80%); border: 1px solid #e0e0e0; }
-.choice.business i { background: linear-gradient(#c9a45c, #c9a45c) bottom / 100% 5px no-repeat, #13213c; }
-.choice[aria-pressed=true] { border: 3px solid #17202a; padding: 4px; font-weight: 700; }
+/* Design drop-down and its preview */
+#f-style { display: block; width: 100%; }
+#style-preview { display: block; width: 100%; aspect-ratio: 7 / 4; margin-bottom: 16px; border-radius: 10px; box-shadow: 0 6px 16px rgb(0 0 0 / .2); }
 
 .actions { display: grid; gap: 10px; margin-top: 16px; }
 .qr { background: #fff; border-radius: 16px; padding: 8px; text-align: center; }

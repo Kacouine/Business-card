@@ -16,20 +16,29 @@
     github:    social('GitHub',    'https://github.com/'),
     address:   { label: 'Address',  url: v => 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(v) },
   };
-  // Each design has a fixed dark base (see style.css) and an accent the owner can change.
+  // `base` is each design's fixed colour, `color` the accent the owner can change, `page` the screen behind it.
+  // How they are painted is in draw.js.
   const STYLES = {
-    industrial: { label: 'Industrial', base: '#22262b', color: '#f5a800' },
-    marketing:  { label: 'Marketing',  base: '#1d2440', color: '#f4612d' },
-    business:   { label: 'Business',   base: '#13213c', color: '#c9a45c' },
+    industrial:   { label: 'Industrial',      base: '#22262b', color: '#f5a800', page: '#d9dcdf' },
+    marketing:    { label: 'Marketing',       base: '#1d2440', color: '#f4612d', page: '#fdf1ec' },
+    business:     { label: 'Business',        base: '#13213c', color: '#c9a45c', page: '#e8e6e1' },
+    commercial:   { label: 'Commercial',      base: '#b3122e', color: '#ffc83d', page: '#f7eaec' },
+    executive:    { label: 'CEO / Executive', base: '#0e0e10', color: '#d4af37', page: '#e4e2dd' },
+    technology:   { label: 'Technology',      base: '#071a2f', color: '#00c2d1', page: '#e3edf3' },
+    creative:     { label: 'Creative',        base: '#4b1d78', color: '#ff5c8a', page: '#f3ecf8' },
+    health:       { label: 'Health',          base: '#0b6e69', color: '#2fc1a8', page: '#e6f4f2' },
+    construction: { label: 'Construction',    base: '#1f3a4d', color: '#ff7a00', page: '#e9e5df' },
+    minimal:      { label: 'Minimal',         base: '#111111', color: '#2f6fed', page: '#f1f2f4' },
   };
   const DEFAULT_COLOR = STYLES.industrial.color;
   // Where the card page is online. Every shared link starts with this: change it here if the page moves.
   const PAGE_URL = 'https://kacouine.github.io/Business-card/';
 
   const text = v => typeof v === 'string' ? v.trim() : '';
-  // A logo is a web picture, or a small picture carried inside the link itself.
-  const LOGO = /^(https:\/\/\S+|data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+\/=]+)$/i;
-  const MAX_LOGO = 6000;
+  // A logo or photo is a web picture, or a small picture carried inside the link itself.
+  const PICTURE = /^(https:\/\/\S+|data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+\/=]+)$/i;
+  const MAX_PICTURE = 8000;
+  const picture = v => PICTURE.test(text(v)) && text(v).length <= MAX_PICTURE ? text(v) : '';
 
   // Accepts anything (a link can be edited by anyone) and returns a safe card.
   function clean(raw) {
@@ -44,8 +53,9 @@
       title: text(r.title),
       company: text(r.company),
       color: /^#[0-9a-f]{6}$/i.test(r.color) && !oldDefault ? r.color : STYLES[style].color,
-      photo: /^https:\/\//i.test(text(r.photo)) ? text(r.photo) : '',
-      logo: LOGO.test(text(r.logo)) && text(r.logo).length <= MAX_LOGO ? text(r.logo) : '',
+      photo: picture(r.photo),
+      photoOn: r.photoOn !== false,
+      logo: picture(r.logo),
       items: (Array.isArray(r.items) ? r.items : [])
         .filter(i => i && Object.hasOwn(TYPES, i.type))
         .map(i => ({ type: i.type, value: text(i.value), on: i.on !== false })),
@@ -56,7 +66,7 @@
 
   function encode(card) {
     const c = clean(card);
-    const small = [c.name, c.title, c.company, c.color, c.photo, visible(c).map(i => [i.type, i.value]), c.style, c.slogan, c.logo];
+    const small = [c.name, c.title, c.company, c.color, c.photoOn ? c.photo : '', visible(c).map(i => [i.type, i.value]), c.style, c.slogan, c.logo];
     const bytes = new TextEncoder().encode(JSON.stringify(small));
     return btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   }

@@ -46,6 +46,7 @@
   // Queued, so that fast typing never leaves an older card on screen.
   function drawFaces() {
     drawing = drawing.then(() => CardArt.draw(card, qrCanvas(Card.vcard(card)), $('front'), $('back')))
+      .then(() => shared ? null : CardArt.draw(card, null, $('style-preview')))
       .catch(e => console.error(e));
     return drawing;
   }
@@ -53,7 +54,7 @@
   function renderCard() {
     document.documentElement.style.setProperty('--accent', card.color);
     document.documentElement.style.setProperty('--ink', inkOn(card.color));
-    document.body.dataset.style = card.style;
+    document.documentElement.style.setProperty('--page', Card.STYLES[card.style].page);
     $('links').replaceChildren(...Card.visible(card).map(({ type, value }) =>
       el('li', {}, el('a', { href: Card.TYPES[type].url(value), target: '_blank', rel: 'noopener' },
         icon(type), el('span', {}, el('small', {}, Card.TYPES[type].label), value)))));
@@ -91,9 +92,10 @@
     $('copy').textContent = 'Copy link';
     const show = (id, value) => $(id).replaceChildren(
       qrCanvas(value) || el('p', { className: 'note' }, 'QR code not available.'));
-    // A logo picked from the phone can make the link too long for a readable QR code.
-    const long = link.length > 1200 && card.logo.startsWith('data:');
-    show('qr-link', long ? Card.shareLink(Card.PAGE_URL, { ...card, logo: '' }) : link);
+    // Pictures picked from the phone can make the link too long for a readable QR code.
+    const local = v => v.startsWith('data:') ? '' : v;
+    const long = link.length > 1200 && (card.logo.startsWith('data:') || (card.photoOn && card.photo.startsWith('data:')));
+    show('qr-link', long ? Card.shareLink(Card.PAGE_URL, { ...card, logo: local(card.logo), photo: local(card.photo) }) : link);
     show('qr-contact', contact);
     $('logo-note').hidden = !long;
     $('link-note').textContent = link.length > 90 ? link.slice(0, 90) + '…' : link;
@@ -118,6 +120,9 @@
       chip.setAttribute('aria-pressed', String(entry.id === state.activeId));
       return chip;
     }));
+    // Keeps the chosen card's name in view without moving the page.
+    const bar = $('cards'), chosen = bar.querySelector('[aria-pressed=true]');
+    bar.scrollLeft = chosen.offsetLeft - bar.offsetLeft - (bar.clientWidth - chosen.offsetWidth) / 2;
   }
 
   function changed() {
@@ -134,11 +139,15 @@
     changed();
   }
 
-  function showLogo() {
-    $('logo-preview').hidden = $('logo-remove').hidden = !card.logo;
-    if (card.logo) $('logo-preview').src = card.logo;
-    else $('logo-preview').removeAttribute('src');
+  // key is 'logo' or 'photo'.
+  function showPicture(key) {
+    const preview = $(key + '-preview');
+    preview.hidden = $(key + '-remove').hidden = !card[key];
+    if (card[key]) preview.src = card[key];
+    else preview.removeAttribute('src');
   }
+
+  const webAddress = key => card[key].startsWith('data:') ? '' : card[key];
 
   let deleteArmed;
   function disarmDelete() {
@@ -148,11 +157,14 @@
   }
 
   function fillForm() {
-    for (const key of ['name', 'title', 'company', 'slogan', 'photo', 'color']) $('f-' + key).value = card[key];
+    for (const key of ['name', 'title', 'company', 'slogan', 'color']) $('f-' + key).value = card[key];
     $('f-label').value = Store.active(state).label;
-    $('f-logo').value = card.logo.startsWith('data:') ? '' : card.logo;
-    showLogo();
-    for (const b of $('f-style').children) b.setAttribute('aria-pressed', String(b.dataset.pick === card.style));
+    for (const key of ['logo', 'photo']) {
+      $('f-' + key).value = webAddress(key);
+      showPicture(key);
+    }
+    $('f-photo-on').checked = card.photoOn;
+    $('f-style').value = card.style;
     $('card-delete').hidden = state.cards.length < 2;
     disarmDelete();
     renderItems();
@@ -179,26 +191,51 @@
     }));
   }
 
-  // Makes a picked picture small enough to travel inside the link.
-  function shrink(img) {
+  // Makes a picked picture small enough to travel inside the link. A photo is cut square.
+  function shrink(img, square, limit) {
+    const cut = Math.min(img.width, img.height);
+    const sw = square ? cut : img.width, sh = square ? cut : img.height;
     for (let side = 200; side >= 64; side -= 24) {
-      const scale = Math.min(1, side / Math.max(img.width, img.height));
-      const canvas = el('canvas', {
-        width: Math.max(1, Math.round(img.width * scale)), height: Math.max(1, Math.round(img.height * scale)) });
+      const scale = Math.min(1, side / Math.max(sw, sh));
+      const canvas = el('canvas', { width: Math.max(1, Math.round(sw * scale)), height: Math.max(1, Math.round(sh * scale)) });
       const g = canvas.getContext('2d');
       g.fillStyle = '#fff'; // transparent parts turn white, like the plate the logo sits on
       g.fillRect(0, 0, canvas.width, canvas.height);
-      g.drawImage(img, 0, 0, canvas.width, canvas.height);
+      g.drawImage(img, (img.width - sw) / 2, (img.height - sh) / 2, sw, sh, 0, 0, canvas.width, canvas.height);
       for (const quality of [0.85, 0.65]) {
         let data = canvas.toDataURL('image/webp', quality);
         if (!data.startsWith('data:image/webp')) data = canvas.toDataURL('image/jpeg', quality);
-        if (data.length <= 4000) return data;
+        if (data.length <= limit) return data;
       }
     }
     return '';
   }
 
+  // Swipe left for the next card, right for the one before.
+  function setupSwipe() {
+    let start = null;
+    document.addEventListener('touchstart', e => {
+      const ignored = e.touches.length > 1 || !$('view-edit').hidden
+        || e.target.closest('#cards, #tabs, input, select, textarea');
+      start = ignored ? null : e.touches[0];
+    }, { passive: true });
+    document.addEventListener('touchend', e => {
+      if (!start) return;
+      const dx = e.changedTouches[0].clientX - start.clientX, dy = e.changedTouches[0].clientY - start.clientY;
+      start = null;
+      if (Math.abs(dx) < 60 || Math.abs(dx) < 2 * Math.abs(dy)) return;
+      const next = state.cards[state.cards.findIndex(c => c.id === state.activeId) + (dx < 0 ? 1 : -1)];
+      if (!next) return;
+      state.activeId = next.id;
+      selected();
+      const view = $($('view-share').hidden ? 'view-card' : 'view-share');
+      view.animate([{ transform: `translateX(${dx < 0 ? 40 : -40}px)`, opacity: 0.3 }, { transform: 'none', opacity: 1 }], 180);
+    }, { passive: true });
+  }
+
   function setupOwner() {
+    document.body.classList.add('owner');
+    setupSwipe();
     $('tabs').hidden = false;
     $('update').hidden = !phone;
     if (phone) $('version').textContent = phone.version();
@@ -210,38 +247,38 @@
     tabs.forEach(b => b.onclick = () => open(b.dataset.tab));
     open('card');
 
-    $('f-style').replaceChildren(...Object.entries(Card.STYLES).map(([key, s]) => {
-      const choice = el('button', { type: 'button', className: 'choice ' + key }, el('i', {}), s.label);
-      choice.dataset.pick = key;
-      choice.onclick = () => {
-        card.style = key;
-        card.color = $('f-color').value = s.color;
-        for (const b of $('f-style').children) b.setAttribute('aria-pressed', String(b === choice));
-        changed();
-      };
-      return choice;
-    }));
-    $('f-logo').oninput = e => {
-      card.logo = Card.clean({ logo: e.target.value }).logo;
-      showLogo(); changed();
-    };
-    $('f-logo-file').onchange = async e => {
-      const file = e.target.files[0];
-      e.target.value = '';
-      if (!file) return;
-      const target = card; // the choice of card may change while the picture loads
-      const url = URL.createObjectURL(file);
-      const img = await CardArt.load(url);
-      URL.revokeObjectURL(url);
-      const small = img && shrink(img);
-      if (!small) return alert('This picture could not be used. Try a PNG or JPG file.');
-      target.logo = small;
-      if (target === card) { $('f-logo').value = ''; showLogo(); }
+    $('f-style').replaceChildren(...Object.entries(Card.STYLES).map(([key, s]) => el('option', { value: key }, s.label)));
+    $('f-style').onchange = e => {
+      card.style = e.target.value;
+      card.color = $('f-color').value = Card.STYLES[card.style].color;
       changed();
     };
-    $('logo-remove').onclick = () => { card.logo = $('f-logo').value = ''; showLogo(); changed(); };
 
-    for (const key of ['name', 'title', 'company', 'slogan', 'photo', 'color'])
+    for (const [key, square, limit] of [['logo', false, 4000], ['photo', true, 6000]]) {
+      $('f-' + key).oninput = e => {
+        card[key] = Card.clean({ [key]: e.target.value })[key];
+        showPicture(key); changed();
+      };
+      $('f-' + key + '-file').onchange = async e => {
+        const file = e.target.files[0];
+        e.target.value = '';
+        if (!file) return;
+        const target = card; // the choice of card may change while the picture loads
+        const url = URL.createObjectURL(file);
+        const img = await CardArt.load(url);
+        URL.revokeObjectURL(url);
+        const small = img && shrink(img, square, limit);
+        if (!small) return alert('This picture could not be used. Try a PNG or JPG file.');
+        target[key] = small;
+        if (key === 'photo') target.photoOn = true;
+        if (target === card) fillForm();
+        changed();
+      };
+      $(key + '-remove').onclick = () => { card[key] = $('f-' + key).value = ''; showPicture(key); changed(); };
+    }
+    $('f-photo-on').onchange = e => { card.photoOn = e.target.checked; changed(); };
+
+    for (const key of ['name', 'title', 'company', 'slogan', 'color'])
       $('f-' + key).oninput = e => { card[key] = e.target.value; changed(); };
     $('f-label').oninput = e => { Store.active(state).label = e.target.value; changed(); };
 
