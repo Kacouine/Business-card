@@ -87,6 +87,15 @@ public class MainActivity extends Activity {
             return "Ready. Unlock your phone and hold its back against theirs.";
         }
 
+        @JavascriptInterface
+        public String version() {
+            try {
+                return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+            } catch (PackageManager.NameNotFoundException e) {
+                return "";
+            }
+        }
+
         // The web clipboard is not available to bundled pages.
         @JavascriptInterface
         public void copy(String text) {

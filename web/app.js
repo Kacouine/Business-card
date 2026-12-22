@@ -205,6 +205,7 @@
   function setupOwner() {
     $('tabs').hidden = false;
     $('update').hidden = !phone;
+    if (phone) $('version').textContent = phone.version();
     const tabs = [...document.querySelectorAll('[data-tab]')];
     const open = name => tabs.forEach(b => {
       $('view-' + b.dataset.tab).hidden = b.dataset.tab !== name;

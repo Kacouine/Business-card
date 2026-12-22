@@ -65,4 +65,10 @@ jobs:
       - name: Publish the app download
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "build-${{ github.run_number }}" MyCard.apk --title "My Card ${{ github.run_number }}" --notes "Open on your phone and download MyCard.apk." --latest
+        run: |
+          VERSION="$(tr -d '[:space:]' < VERSION).${{ github.run_number }}"
+          cp MyCard.apk "MyCard-v$VERSION.apk"
+          awk '/^## /{n++} n==1' CHANGELOG.md > notes.md
+          # MyCard.apk stays so that download links sent earlier keep working.
+          gh release create "v$VERSION" "MyCard-v$VERSION.apk" "MyCard.apk#Same app, for old download links" \
+            --title "Version $VERSION" --notes-file notes.md --latest
