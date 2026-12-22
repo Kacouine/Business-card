@@ -22,8 +22,7 @@
   }
 
   // Someone opening a shared link never touches the saved cards.
-  const state = shared ? null : Store.load(localStorage.getItem(KEY), localStorage.getItem(LEGACY_KEY), SAMPLE,
-    location.protocol.startsWith('http') ? location.origin + location.pathname : '');
+  const state = shared ? null : Store.load(localStorage.getItem(KEY), localStorage.getItem(LEGACY_KEY), SAMPLE);
   let card = shared || Store.active(state).card; // the selected card
 
   function el(tag, props, ...children) {
@@ -86,24 +85,21 @@
   }
 
   function renderShare() {
-    const link = Card.shareLink(state.base, card);
+    const link = Card.shareLink(Card.PAGE_URL, card);
     const contact = Card.vcard(card);
     $('sharing').textContent = 'Sharing: ' + Store.title(Store.active(state), state.cards.indexOf(Store.active(state)));
     $('copy').textContent = 'Copy link';
-    const show = (id, value) => $(id).replaceChildren(qrCanvas(value) || el('p', { className: 'note' },
-      value ? 'QR code not available.' : 'Add your card web address in Edit first.'));
+    const show = (id, value) => $(id).replaceChildren(
+      qrCanvas(value) || el('p', { className: 'note' }, 'QR code not available.'));
     // A logo picked from the phone can make the link too long for a readable QR code.
     const long = link.length > 1200 && card.logo.startsWith('data:');
-    show('qr-link', long ? Card.shareLink(state.base, { ...card, logo: '' }) : link);
+    show('qr-link', long ? Card.shareLink(Card.PAGE_URL, { ...card, logo: '' }) : link);
     show('qr-contact', contact);
     $('logo-note').hidden = !long;
     $('link-note').textContent = link.length > 90 ? link.slice(0, 90) + '…' : link;
-    $('copy').hidden = !link;
     if (phone) {
       $('tap').hidden = false;
-      $('tap-status').textContent = state.mode === 'link' && !link
-        ? 'Not ready: add your card web address in Edit, or choose the offline contact below.'
-        : phone.nfcStatus();
+      $('tap-status').textContent = phone.nfcStatus();
       document.querySelector(`[name=mode][value=${state.mode}]`).checked = true;
     }
   }
@@ -112,7 +108,7 @@
     localStorage.setItem(KEY, JSON.stringify(state));
     // A tap always sends the selected card.
     if (phone) phone.setShare(state.mode,
-      state.mode === 'contact' ? Card.vcard(card) : Card.shareLink(state.base, card));
+      state.mode === 'contact' ? Card.vcard(card) : Card.shareLink(Card.PAGE_URL, card));
   }
 
   function renderPicker() {
@@ -248,8 +244,6 @@
     for (const key of ['name', 'title', 'company', 'slogan', 'photo', 'color'])
       $('f-' + key).oninput = e => { card[key] = e.target.value; changed(); };
     $('f-label').oninput = e => { Store.active(state).label = e.target.value; changed(); };
-    $('f-base').value = state.base;
-    $('f-base').oninput = e => { state.base = e.target.value; changed(); };
 
     // A new card starts with your name and empty contacts; a copy starts with everything.
     $('card-new').onclick = () => {
@@ -278,7 +272,7 @@
     };
     document.querySelectorAll('[name=mode]').forEach(r => r.onchange = () => { state.mode = r.value; changed(); });
     $('copy').onclick = async () => {
-      const link = Card.shareLink(state.base, card);
+      const link = Card.shareLink(Card.PAGE_URL, card);
       if (phone) phone.copy(link);
       else await navigator.clipboard.writeText(link);
       $('copy').textContent = 'Copied';

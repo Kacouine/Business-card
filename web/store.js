@@ -1,6 +1,6 @@
 // The owner's saved cards. No DOM and no storage access here, so Node can test it.
-// Saved shape: { version: 2, cards: [{ id, label, card }], activeId, base, mode }
-// `base` (where the card page is online) and `mode` (what a tap sends) apply to every card.
+// Saved shape: { version: 2, cards: [{ id, label, card }], activeId, mode }
+// `mode` (what a tap sends) applies to every card.
 (function (root) {
   const Card = typeof module !== 'undefined' ? require('./core.js') : root.Card;
 
@@ -9,11 +9,11 @@
   const entry = (id, label, card) => ({ id, label: typeof label === 'string' ? label : '', card: Card.clean(card) });
 
   // saved: the current format. legacy: the single card kept by earlier versions.
-  function load(saved, legacy, sample, defaultBase) {
+  function load(saved, legacy, sample) {
     let data = parse(saved);
     if (!Array.isArray(data.cards) || !data.cards.length) {
       const old = parse(legacy);
-      data = { cards: [{ id: 1, card: old.card || sample }], activeId: 1, base: old.base, mode: old.mode };
+      data = { cards: [{ id: 1, card: old.card || sample }], activeId: 1, mode: old.mode };
     }
     const cards = [];
     for (const c of data.cards) {
@@ -26,7 +26,6 @@
       version: 2,
       cards,
       activeId: cards.some(c => c.id === data.activeId) ? data.activeId : cards[0].id,
-      base: typeof data.base === 'string' ? data.base : defaultBase,
       mode: data.mode === 'contact' ? 'contact' : 'link',
     };
   }

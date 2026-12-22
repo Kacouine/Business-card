@@ -3,7 +3,7 @@ const assert = require('node:assert');
 const Store = require('../web/store.js');
 
 const sample = { name: 'Sample' };
-const load = (saved, legacy) => Store.load(saved, legacy, sample, 'https://default/');
+const load = (saved, legacy) => Store.load(saved, legacy, sample);
 
 test('the card saved by earlier versions is carried over', () => {
   const legacy = JSON.stringify({ card: { name: 'Aïcha', company: 'Acme', style: 'business' }, base: 'https://x/', mode: 'contact' });
@@ -11,7 +11,7 @@ test('the card saved by earlier versions is carried over', () => {
   assert.strictEqual(s.cards.length, 1);
   assert.strictEqual(Store.active(s).card.name, 'Aïcha');
   assert.strictEqual(Store.active(s).card.style, 'business');
-  assert.strictEqual(s.base, 'https://x/');
+  assert.strictEqual(s.base, undefined); // the address is fixed in core.js now
   assert.strictEqual(s.mode, 'contact');
 });
 
@@ -19,7 +19,6 @@ test('first start and damaged data give one usable card', () => {
   for (const s of [load(null, null), load('{oops', 'null'), load('{"cards":[null]}', null)]) {
     assert.strictEqual(s.cards.length, 1);
     assert.strictEqual(Store.active(s).card.name, 'Sample');
-    assert.strictEqual(s.base, 'https://default/');
   }
   assert.strictEqual(load('{oops', '{"card":{"name":"Old"}}').cards[0].card.name, 'Old');
 });

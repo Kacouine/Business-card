@@ -23,6 +23,8 @@
     business:   { label: 'Business',   base: '#13213c', color: '#c9a45c' },
   };
   const DEFAULT_COLOR = STYLES.industrial.color;
+  // Where the card page is online. Every shared link starts with this: change it here if the page moves.
+  const PAGE_URL = 'https://kacouine.github.io/Business-card/';
 
   const text = v => typeof v === 'string' ? v.trim() : '';
   // A logo is a web picture, or a small picture carried inside the link itself.
@@ -94,7 +96,7 @@
     return /^https?:\/\/\S+$/i.test(b) ? b + '#' + encode(card) : '';
   };
 
-  const api = { TYPES, STYLES, DEFAULT_COLOR, clean, visible, encode, decode, vcard, shareLink };
+  const api = { PAGE_URL, TYPES, STYLES, DEFAULT_COLOR, clean, visible, encode, decode, vcard, shareLink };
   if (typeof module !== 'undefined') module.exports = api;
   else root.Card = api;
 })(this);
