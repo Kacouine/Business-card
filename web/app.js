@@ -63,11 +63,11 @@
   }
 
   // Returns a canvas with the QR code, or null if the text does not fit.
-  function qrCanvas(value) {
+  function qrCanvas(value, level = 'M') {
     if (!window.qrcode || !value) return null;
     try {
       qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8'];
-      const qr = qrcode(0, 'M');
+      const qr = qrcode(0, level);
       qr.addData(value);
       qr.make();
       const n = qr.getModuleCount(), cell = 6, quiet = 4;
@@ -85,19 +85,34 @@
     }
   }
 
+  const QR_PICTURES = 'qrPictures'; // '0' when the owner turned pictures off for QR codes
+
+  const showQr = (id, value, level) => $(id).replaceChildren(
+    qrCanvas(value, level) || el('p', { className: 'note' }, 'QR code not available.'));
+
+  let shareTurn = 0; // lets a slow picture job notice that the card has changed since
+
+  // The online QR code carries small copies of pictures picked from the phone.
+  async function renderLinkQr(turn) {
+    const source = card, photo = source.photoOn ? source.photo : '';
+    const local = [source.logo, photo].some(v => v.startsWith('data:'));
+    const wanted = localStorage.getItem(QR_PICTURES) !== '0';
+    $('qr-pictures-row').hidden = $('logo-note').hidden = !local;
+    $('qr-pictures').checked = wanted;
+    const pick = async v => wanted ? CardArt.thumbnail(v, 750) : v.startsWith('data:') ? '' : v;
+    const [logo, small] = await Promise.all([pick(source.logo), pick(photo)]);
+    if (turn !== shareTurn) return;
+    const link = Card.shareLink(Card.PAGE_URL, { ...source, logo, photo: small });
+    // Less error correction keeps a long code coarse enough to scan from a screen.
+    showQr('qr-link', link, link.length > 600 ? 'L' : 'M');
+  }
+
   function renderShare() {
     const link = Card.shareLink(Card.PAGE_URL, card);
-    const contact = Card.vcard(card);
     $('sharing').textContent = 'Sharing: ' + Store.title(Store.active(state), state.cards.indexOf(Store.active(state)));
     $('copy').textContent = 'Copy link';
-    const show = (id, value) => $(id).replaceChildren(
-      qrCanvas(value) || el('p', { className: 'note' }, 'QR code not available.'));
-    // Pictures picked from the phone can make the link too long for a readable QR code.
-    const local = v => v.startsWith('data:') ? '' : v;
-    const long = link.length > 1200 && (card.logo.startsWith('data:') || (card.photoOn && card.photo.startsWith('data:')));
-    show('qr-link', long ? Card.shareLink(Card.PAGE_URL, { ...card, logo: local(card.logo), photo: local(card.photo) }) : link);
-    show('qr-contact', contact);
-    $('logo-note').hidden = !long;
+    renderLinkQr(++shareTurn).catch(e => console.error(e));
+    showQr('qr-contact', Card.vcard(card));
     $('link-note').textContent = link.length > 90 ? link.slice(0, 90) + '…' : link;
     if (phone) {
       $('tap').hidden = false;
@@ -106,11 +121,20 @@
     }
   }
 
+  let tapTurn = 0;
+
   function persist() {
     localStorage.setItem(KEY, JSON.stringify(state));
+    const turn = ++tapTurn;
     // A tap always sends the selected card.
-    if (phone) phone.setShare(state.mode,
-      state.mode === 'contact' ? Card.vcard(card) : Card.shareLink(Card.PAGE_URL, card));
+    if (!phone) return;
+    if (state.mode !== 'contact') return phone.setShare('link', Card.shareLink(Card.PAGE_URL, card));
+    const source = card;
+    phone.setShare('contact', Card.vcard(source));
+    // The picture follows a moment later. It is kept small: a tap transfers slowly.
+    CardArt.contactPicture(source, 160, 9000).then(picture => {
+      if (turn === tapTurn && picture) phone.setShare('contact', Card.vcard(source, picture));
+    });
   }
 
   function renderPicker() {
@@ -307,6 +331,7 @@
       card.items.push({ type: $('f-type').value, value: '', on: true });
       renderItems(); changed();
     };
+    $('qr-pictures').onchange = e => { localStorage.setItem(QR_PICTURES, e.target.checked ? '1' : '0'); renderShare(); };
     document.querySelectorAll('[name=mode]').forEach(r => r.onchange = () => { state.mode = r.value; changed(); });
     $('copy').onclick = async () => {
       const link = Card.shareLink(Card.PAGE_URL, card);
@@ -332,8 +357,12 @@
 
   const fileName = () => card.name.replace(/[\\/:*?"<>|]+/g, '').trim() || 'contact';
 
-  $('save').onclick = () => {
-    const url = URL.createObjectURL(new Blob([Card.vcard(card)], { type: 'text/vcard;charset=utf-8' }));
+  // Made ahead of the tap on "Save contact", so that the download starts at once.
+  const savedPicture = shared ? CardArt.contactPicture(shared, 400, 60000).catch(() => '') : null;
+
+  $('save').onclick = async () => {
+    const picture = await (savedPicture || CardArt.contactPicture(card, 400, 60000));
+    const url = URL.createObjectURL(new Blob([Card.vcard(card, picture)], { type: 'text/vcard;charset=utf-8' }));
     download(url, fileName() + '.vcf');
     setTimeout(() => URL.revokeObjectURL(url), 10000);
   };

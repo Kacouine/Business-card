@@ -5,6 +5,8 @@ The last part of a version number (1.2.**5**) counts the builds and is added aut
 
 ## Version 1.3
 
+- The logo and photo now travel in the QR code too.
+- A saved contact gets your photo and logo as its picture.
 - New app icon: QR squares with a tap signal.
 - The Card, Share and Edit menu is at the bottom of the screen.
 - Swipe left or right to move between your cards.

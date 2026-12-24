@@ -67,3 +67,12 @@ test('photo can be hidden; every design keeps its own colour', () => {
   for (const [style, s] of Object.entries(Card.STYLES))
     assert.strictEqual(Card.decode(Card.encode({ name: 'A', style, color: s.color })).style, style);
 });
+
+test('contact picture is folded into the contact file', () => {
+  const data = 'QUJD'.repeat(100);
+  const v = Card.vcard(card, 'data:image/jpeg;base64,' + data);
+  assert.ok(v.split('\r\n').every(line => line.length <= 75));
+  assert.ok(v.replace(/\r\n /g, '').includes('PHOTO;ENCODING=b;TYPE=JPEG:' + data + '\r\n'));
+  assert.doesNotMatch(Card.vcard(card, 'data:image/webp;base64,AAAA'), /PHOTO/);
+  assert.doesNotMatch(Card.vcard(card), /PHOTO/);
+});

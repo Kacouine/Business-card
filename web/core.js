@@ -84,7 +84,8 @@
 
   const esc = v => v.replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n').replace(/([,;])/g, '\\$1');
 
-  function vcard(card) {
+  // picture: an optional JPEG data URL, saved as the contact's photo.
+  function vcard(card, picture) {
     const c = clean(card);
     const words = c.name.split(/\s+/);
     const last = words.length > 1 ? words.pop() : '';
@@ -97,6 +98,9 @@
       else if (type === 'address') out.push(`ADR;TYPE=WORK:;;${esc(value)};;;;`);
       else out.push('URL:' + TYPES[type].url(value).replace(/[\r\n]/g, ''));
     }
+    const jpeg = /^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/.exec(picture || '');
+    // Long lines are folded: every continuation starts with a space.
+    if (jpeg) out.push(('PHOTO;ENCODING=b;TYPE=JPEG:' + jpeg[1]).match(/.{1,74}/g).join('\r\n '));
     out.push('END:VCARD');
     return out.join('\r\n') + '\r\n';
   }

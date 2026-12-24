@@ -245,6 +245,77 @@
     img.src = src;
   });
 
+  // Browsers add a colour profile to WebP pictures, often bigger than a thumbnail itself.
+  // Keeps only the picture data; pictures with transparency are left as they are.
+  function slim(data) {
+    if (!data.startsWith('data:image/webp;base64,')) return data;
+    const bin = atob(data.slice(data.indexOf(',') + 1));
+    const u32 = n => String.fromCharCode(n & 255, (n >> 8) & 255, (n >> 16) & 255, (n >>> 24) & 255);
+    for (let p = 12; p + 8 <= bin.length;) {
+      const size = [3, 2, 1, 0].reduce((n, i) => n * 256 + bin.charCodeAt(p + 4 + i), 0);
+      const end = p + 8 + size + (size % 2);
+      if (bin.slice(p, p + 4) === 'ALPH') return data;
+      if (bin.slice(p, p + 4) === 'VP8 ') {
+        const chunk = bin.slice(p, end);
+        return 'data:image/webp;base64,' + btoa('RIFF' + u32(chunk.length + 4) + 'WEBP' + chunk);
+      }
+      p = end;
+    }
+    return data;
+  }
+
+  // A small copy of a picked picture, short enough for a QR code. Web addresses are returned as they are.
+  async function thumbnail(src, limit) {
+    if (!src.startsWith('data:')) return src;
+    const img = await load(src);
+    for (const side of img ? [56, 48, 40, 32] : []) {
+      const scale = side / Math.max(img.width, img.height);
+      const canvas = Object.assign(document.createElement('canvas'),
+        { width: Math.max(1, Math.round(img.width * scale)), height: Math.max(1, Math.round(img.height * scale)) });
+      const g = canvas.getContext('2d');
+      g.fillStyle = '#fff';
+      g.fillRect(0, 0, canvas.width, canvas.height);
+      g.drawImage(img, 0, 0, canvas.width, canvas.height);
+      for (const quality of [0.6, 0.4]) {
+        let data = canvas.toDataURL('image/webp', quality);
+        data = data.startsWith('data:image/webp') ? slim(data) : canvas.toDataURL('image/jpeg', quality);
+        if (data.length <= limit) return data;
+      }
+    }
+    return '';
+  }
+
+  // A phone contact holds one picture, so it combines both: the photo with the logo in a corner.
+  // Contacts are shown in a circle, so everything important stays inside it.
+  async function contactPicture(card, side, limit) {
+    const [logo, photo] = await Promise.all([load(card.logo), load(card.photoOn ? card.photo : '')]);
+    if (!logo && !photo) return '';
+    const canvas = Object.assign(document.createElement('canvas'), { width: side, height: side });
+    const g = canvas.getContext('2d');
+    g.fillStyle = '#fff';
+    g.fillRect(0, 0, side, side);
+    const fit = (img, cx, cy, w) => {
+      const scale = w / Math.max(img.width, img.height);
+      g.drawImage(img, cx - img.width * scale / 2, cy - img.height * scale / 2, img.width * scale, img.height * scale);
+    };
+    if (photo) {
+      const cut = Math.min(photo.width, photo.height);
+      g.drawImage(photo, (photo.width - cut) / 2, (photo.height - cut) / 2, cut, cut, 0, 0, side, side);
+      if (logo) {
+        const at = side * 0.73;
+        g.beginPath();
+        g.arc(at, at, side * 0.19, 0, 2 * Math.PI);
+        g.fill();
+        fit(logo, at, at, side * 0.27);
+      }
+    } else fit(logo, side / 2, side / 2, side * 0.7);
+    for (let quality = 0.85; quality > 0.3; quality -= 0.15) {
+      const data = canvas.toDataURL('image/jpeg', quality);
+      if (data.length <= limit) return data;
+    }
+    return side > 96 ? contactPicture(card, Math.round(side * 0.7), limit) : '';
+  }
+
   // The logo sits on a white plate so that it reads on any design.
   function drawLogo(t, card, design, img, cx, cy, w, h) {
     const g = t.g;
@@ -341,5 +412,5 @@
     }
   }
 
-  root.CardArt = { W, H, ICONS, INITIALS, DESIGNS, inkOn, load, draw };
+  root.CardArt = { W, H, ICONS, INITIALS, DESIGNS, inkOn, load, draw, thumbnail, contactPicture };
 })(this);
